@@ -247,13 +247,14 @@ const MainLayout = () => {
   // padding and let the call use the full viewport height.
   const { pathname } = useLocation();
   const isMeetingRoom = pathname.startsWith("/agents/meeting/room");
+  const isLanding = pathname === "/";
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <MainNav />
-      <main className={isMeetingRoom ? "flex-1" : "flex-1 pt-16"}>
+      {!isLanding && <MainNav />}
+      <main className={isMeetingRoom || isLanding ? "flex-1" : "flex-1 pt-16"}>
         <Outlet />
       </main>
-      <Footer />
+      {!isLanding && <Footer />}
       <Toaster />
       <Sonner />
     </div>

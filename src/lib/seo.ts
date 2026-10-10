@@ -18,72 +18,34 @@ export const SITE = {
   linkedinSlug: "lumicoria-ai",
   email: "hello@lumicoria.ai",
   founded: "2025",
-  themeColor: "#4F46E5",
+  themeColor: "#372673",
 } as const;
 
 /**
  * Master keyword bank. Mix of head + long-tail + semantic siblings so that
- * Google's NLU pulls Lumicoria into a wide range of intent clusters:
- *   - "ai agents"
- *   - "ai productivity tools"
- *   - "ai for teams"
- *   - "ai workspace platform"
- *   - "multi-agent system"
- *   - "ai agent builder"
- *   - "enterprise ai platform"
- *   - "ai assistant for work"
- *   - "document ai"
- *   - "meeting ai notetaker"
- *   - "ai wellbeing app"
- *   - "ai workflow automation"
+ * Google's NLU pulls Lumicoria into a focused set of work-organization intents.
  */
 export const KEYWORDS = {
   global: [
-    "AI agents",
-    "AI agent platform",
-    "AI productivity tools",
+    "work organization platform",
+    "team coordination software",
+    "workflow follow-through",
     "AI for teams",
+    "shared workspace",
     "AI workspace",
-    "AI assistant",
-    "multi-agent system",
-    "custom AI agents",
-    "AI agent builder",
-    "enterprise AI platform",
-    "AI productivity software",
-    "AI collaboration tool",
-    "AI for SMB",
-    "AI for startups",
-    "AI document processing",
-    "AI meeting assistant",
     "AI workflow automation",
-    "AI knowledge base",
-    "RAG platform",
-    "vector search",
-    "Gemini agent",
-    "Anthropic Claude agent",
-    "OpenAI GPT agent",
-    "AI wellbeing",
+    "team productivity",
     "Lumicoria",
     "Lumicoria AI",
-    "AI Agent Universe",
-    "AI teams",
-    "AI tasks",
-    "AI orchestration",
-    "AI agent marketplace",
-    "team productivity AI",
-    "work-life balance AI",
-    "AI burnout prevention",
   ],
   byPage: {
     home: [
-      "AI Agent Universe",
-      "AI agents for productivity",
-      "AI agents for teams",
-      "personal AI assistant",
-      "team AI workspace",
-      "AI productivity platform",
+      "work organization platform",
+      "team coordination software",
+      "workflow follow-through",
+      "personal productivity workspace",
+      "team workspace",
       "AI for daily work",
-      "AI agents for work",
     ],
     agents: [
       "AI agents catalog",
