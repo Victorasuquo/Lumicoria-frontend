@@ -330,7 +330,7 @@ function MarketingNav() {
 
 function PortraitRail() {
   const people = portraitSheets.flatMap((sheet) => positions.map((position, index) => ({ ...sheet, position, index })));
-  return <div className="lumi-portrait-rail" aria-label="A diverse Lumicoria community">{people.slice(0, 20).map((person, index) => <span key={`${person.src}-${person.index}`} role="img" aria-label={`${person.label} ${index + 1}`} className="lumi-portrait" style={{ backgroundImage: `url(${person.src})`, backgroundPosition: person.position }} />)}</div>;
+  return <div className="lumi-portrait-rail" aria-label="A diverse Lumicoria community">{people.slice(0, 5).map((person, index) => <span key={`${person.src}-${person.index}`} role="img" aria-label={`${person.label} ${index + 1}`} className="lumi-portrait" style={{ backgroundImage: `url(${person.src})`, backgroundPosition: person.position }} />)}<span className="lumi-portrait-more" aria-label="15 more people">+15</span></div>;
 }
 
 function SubpageFooter() {
