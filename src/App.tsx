@@ -54,7 +54,6 @@ import IntegrationDetail from "./pages/IntegrationDetail";
 import OAuthCallback from "./pages/OAuthCallback";
 import Enterprise from "./pages/Enterprise";
 import OpayPaymentDemo from "./pages/OpayPaymentDemo";
-import MarketingPage from "./pages/MarketingPage";
 
 // Autonomous brain — daily morning + evening digest pipeline.
 import BrainPreferences from "./pages/BrainPreferences";
@@ -270,17 +269,6 @@ const AppRoutes = () => {
 
       {/* Enterprise marketing — full-bleed, no MainNav/Footer */}
       <Route path="/enterprise" element={<Enterprise />} />
-
-      {/* Public marketing subpages — use the same product palette and story as the landing page. */}
-      <Route path="/product" element={<MarketingPage section="product" />} />
-      <Route path="/product/:slug" element={<MarketingPage section="product" />} />
-      <Route path="/solutions" element={<MarketingPage section="solutions" />} />
-      <Route path="/solutions/:slug" element={<MarketingPage section="solutions" />} />
-      <Route path="/use-cases" element={<MarketingPage section="use-cases" />} />
-      <Route path="/use-cases/:slug" element={<MarketingPage section="use-cases" />} />
-      <Route path="/ai-workers" element={<MarketingPage section="ai-workers" />} />
-      <Route path="/studio" element={<MarketingPage section="studio" />} />
-      <Route path="/responsible-ai" element={<MarketingPage section="responsible-ai" />} />
 
       {/* OPay Innovation Challenge payment demo - full-bleed, no MainNav/Footer */}
       <Route path="/opay-payment" element={<OpayPaymentDemo />} />
