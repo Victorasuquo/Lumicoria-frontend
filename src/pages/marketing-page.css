@@ -51,9 +51,9 @@
 
 .lumi-sub-section { padding: 118px 0; }
 .lumi-sub-proof { padding: 28px 0 90px; background: #fafaff; }
-.lumi-sub-proof-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 0 0 24px; border-bottom: 1px solid var(--lumi-line); color: var(--lumi-muted); font-size: .72rem; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
+.lumi-sub-proof-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; padding: 0 0 24px; border-bottom: 1px solid var(--lumi-line); color: var(--lumi-muted); font-size: clamp(.82rem, 1.25vw, 1.08rem); font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
 .lumi-sub-proof-line span::before { display: inline-block; width: 7px; height: 7px; margin: 0 8px 1px 0; border-radius: 50%; background: var(--lumi-gold); content: ""; }
-.lumi-sub-proof-note { max-width: 48ch; margin: 22px 0 0; color: var(--lumi-muted); line-height: 1.55; }
+.lumi-sub-proof-note { max-width: 48ch; margin: 28px 0 0; color: var(--lumi-muted); font-size: clamp(1.15rem, 2.45vw, 2rem); letter-spacing: -.035em; line-height: 1.38; }
 .lumi-sub-featured { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; max-width: 710px; margin: 32px auto 0; padding: 20px; border-radius: 20px; background: var(--lumi-signal); }
 .lumi-sub-featured svg { color: var(--lumi-core); }
 .lumi-sub-featured strong { font-size: 1.02rem; letter-spacing: -.03em; }
@@ -146,7 +146,8 @@
   .lumi-sub-hero { padding: 100px 0 54px; }
   .lumi-sub-hero h1 { font-size: clamp(3.3rem, 16vw, 5.4rem); }
   .lumi-sub-hero-visual, .lumi-sub-hero-visual img { min-height: 300px; border-radius: 23px; }
-  .lumi-sub-proof-line { justify-content: flex-start; }
+  .lumi-sub-proof-line { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+  .lumi-sub-proof-line span:nth-child(n + 3) { display: none; }
   .lumi-sub-section { padding: 82px 0; }
   .lumi-sub-heading h2 { font-size: clamp(2.3rem, 13vw, 4rem); }
   .lumi-sub-card-grid, .lumi-sub-process-grid, .lumi-sub-governance { grid-template-columns: 1fr; }
