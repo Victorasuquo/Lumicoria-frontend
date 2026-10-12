@@ -319,7 +319,7 @@ const models: Record<string, MarketingModel> = {
 };
 
 function Brand() {
-  return <Link className="lumi-sub-brand" to="/" aria-label="Lumicoria home"><span className="lumi-sub-mark"><i /><i /><i /><i /></span><span>Lumicoria</span></Link>;
+  return <Link className="lumi-sub-brand" to="/" aria-label="Lumicoria home"><span className="lumi-sub-mark"><img src="/images/lumicoria-logo-gradient.png" alt="" /></span><span>Lumicoria</span></Link>;
 }
 
 function MarketingNav() {
