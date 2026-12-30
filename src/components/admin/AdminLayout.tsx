@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { BarChart3, Bot, Brain, Building2, CreditCard, HeartPulse, Inbox, Mail, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, Bot, Brain, Briefcase, Building2, CreditCard, HeartPulse, Inbox, Mail, ShieldCheck, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const links = [

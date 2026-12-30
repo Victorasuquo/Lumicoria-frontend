@@ -142,6 +142,7 @@ const PlatformAdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
 const PlatformAdminOrgs = lazy(() => import("./pages/admin/AdminOrgs"));
 const PlatformAdminAgents = lazy(() => import("./pages/admin/AdminAgents"));
 const PlatformAdminFinance = lazy(() => import("./pages/admin/AdminFinance"));
+const PlatformAdminLeads = lazy(() => import("./pages/admin/AdminLeads"));
 const PlatformAdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
 const PlatformAdminEmail = lazy(() => import("./pages/admin/AdminEmail"));
 const PlatformAdminSystem = lazy(() => import("./pages/admin/AdminSystem"));
@@ -346,6 +347,7 @@ const AppRoutes = () => {
           <Route path="orgs" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminOrgs /></Suspense>} />
           <Route path="agents" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminAgents /></Suspense>} />
           <Route path="finance" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminFinance /></Suspense>} />
+          <Route path="leads" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminLeads /></Suspense>} />
           <Route path="digest" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminDigest /></Suspense>} />
           <Route path="messages" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminMessages /></Suspense>} />
           <Route path="email" element={<Suspense fallback={<AgentPageFallback />}><PlatformAdminEmail /></Suspense>} />

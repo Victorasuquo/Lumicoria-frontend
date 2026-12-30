@@ -232,6 +232,30 @@ export interface DigestRawResponse {
   };
 }
 
+export interface EnterpriseInquiry {
+  _id: string;
+  name: string;
+  email: string;
+  company?: string | null;
+  seats: number;
+  cadence: "monthly" | "annual";
+  request: string;
+  status?: string;
+  notes?: string;
+  source?: string;
+  created_at?: string;
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export interface EnterpriseInquiryList {
+  inquiries: EnterpriseInquiry[];
+  total: number;
+  skip: number;
+  limit: number;
+  by_status: Record<string, number>;
+}
+
 export const adminApi = {
   me: () => api.get("/admin/me").then(r => r.data),
   overview: (range: Range = "30d") => api.get("/admin/overview", { params: { range } }).then(r => r.data),
@@ -259,6 +283,10 @@ export const adminApi = {
   agents: (range: Range = "30d") => api.get<{ range: string; agents: AgentStatRow[] }>("/admin/agents/stats", { params: { range } }).then(r => r.data),
   agentDetail: (agentKey: string, range: Range = "30d") => api.get<AgentDetail>(`/admin/agents/${encodeURIComponent(agentKey)}`, { params: { range } }).then(r => r.data),
   finance: () => api.get("/admin/finance/summary").then(r => r.data),
+  enterpriseInquiries: (params?: { status?: string; limit?: number; skip?: number }) =>
+    api.get<EnterpriseInquiryList>("/admin/enterprise-inquiries", { params }).then(r => r.data),
+  updateEnterpriseInquiry: (id: string, payload: { status?: string; notes?: string }) =>
+    api.patch<EnterpriseInquiry>(`/admin/enterprise-inquiries/${id}`, payload).then(r => r.data),
   previewEmail: (payload: { subject: string; message: string; user_name?: string }) =>
     api.post<{ subject: string; from_name: string; html: string }>("/admin/email/preview", payload).then(r => r.data),
   sendEmail: (payload: { email: string; subject: string; message: string }) => api.post("/admin/email/send", payload).then(r => r.data),
