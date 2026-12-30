@@ -22,6 +22,9 @@ import {
 
 const TEAM_PER_SEAT = 39;
 const BUSINESS_PER_SEAT = 79;
+// Enterprise is quote-only: there is no Enterprise price in PLAN_LIMITS.
+// This figure is an illustrative anchor for the savings calculator, not a
+// price we quote, and must not be presented as one.
 const ENTERPRISE_PER_SEAT = 129;
 const ENTERPRISE_FLOOR = 1500;
 const ANNUAL_DISCOUNT = 0.15;

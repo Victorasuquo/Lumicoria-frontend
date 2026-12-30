@@ -13,7 +13,7 @@ const SECTIONS = [
     },
     {
         title: '3. Subscription Plans & Billing',
-        content: `Lumicoria offers Free, Starter ($29/month), Professional ($79/month), and Enterprise plans. Paid subscriptions are billed through Stripe on a monthly or annual basis. You may cancel at any time; access continues until the end of the billing period. Refunds are handled on a case-by-case basis within 14 days of subscription start. We reserve the right to change pricing with 30 days advance notice.`,
+        content: `Lumicoria offers Free, Starter ($29/month), Professional ($79/month), and Enterprise plans. Paid subscriptions are billed through our payment provider on a monthly or annual basis. You may cancel at any time; access continues until the end of the billing period. Refunds are handled on a case-by-case basis within 14 days of subscription start. We reserve the right to change pricing with 30 days advance notice.`,
     },
     {
         title: '4. Usage Limits & Fair Use',
