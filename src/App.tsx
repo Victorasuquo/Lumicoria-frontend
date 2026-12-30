@@ -53,7 +53,6 @@ import IntegrationsHub from "./pages/IntegrationsHub";
 import IntegrationDetail from "./pages/IntegrationDetail";
 import OAuthCallback from "./pages/OAuthCallback";
 import Enterprise from "./pages/Enterprise";
-import OpayPaymentDemo from "./pages/OpayPaymentDemo";
 import MarketingPage from "./pages/MarketingPage";
 
 // Autonomous brain — daily morning + evening digest pipeline.
@@ -281,9 +280,6 @@ const AppRoutes = () => {
       <Route path="/ai-workers" element={<MarketingPage section="ai-workers" />} />
       <Route path="/studio" element={<MarketingPage section="studio" />} />
       <Route path="/responsible-ai" element={<MarketingPage section="responsible-ai" />} />
-
-      {/* OPay Innovation Challenge payment demo - full-bleed, no MainNav/Footer */}
-      <Route path="/opay-payment" element={<OpayPaymentDemo />} />
 
       {/* Public hosted support portal — full-bleed, branded, NO MainLayout. */}
       <Route path="/portal/:slug" element={<Suspense fallback={<AgentPageFallback />}><SupportPortal /></Suspense>} />

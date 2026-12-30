@@ -82,7 +82,7 @@ type TeamPlanCard = {
     seatsMin: number;
     seatsLabel: string;
     highlighted?: boolean;
-    cta: 'trial' | 'contact';
+    cta: 'paid' | 'contact';
     logo: string;
     cardBorder: string;
     checkColor: string;
@@ -95,10 +95,10 @@ const TEAM_PLANS: TeamPlanCard[] = [
         key: 'team',
         name: 'Team',
         tagline: 'Small teams getting productive together',
-        pricePerSeat: 25,
+        pricePerSeat: 39,
         seatsMin: 3,
         seatsLabel: '3 to 25 seats',
-        cta: 'trial',
+        cta: 'paid',
         logo: '/images/lumicoria-logo-primary.png',
         cardBorder: 'border-purple-200 hover:border-purple-300 hover:shadow-sm',
         checkColor: 'text-purple-500',
@@ -119,11 +119,11 @@ const TEAM_PLANS: TeamPlanCard[] = [
         key: 'business',
         name: 'Business',
         tagline: 'Growing organisations that need to subdivide and govern',
-        pricePerSeat: 45,
+        pricePerSeat: 79,
         seatsMin: 5,
         seatsLabel: '5 to 200 seats',
         highlighted: true,
-        cta: 'trial',
+        cta: 'paid',
         logo: '/images/lumicoria-logo-gradient.png',
         cardBorder: 'border-purple-300 ring-1 ring-purple-200 hover:shadow-md',
         checkColor: 'text-purple-600',
@@ -208,10 +208,10 @@ const TEAM_FEATURE_ROWS: {
 const faqs = [
     { q: 'What is included in the Free tier?', a: 'You get access to 2 pre-built agents, 50 agent runs per month, 10 documents per month, and 20 knowledge base queries.' },
     { q: 'Which AI models does Lumicoria support?', a: 'Lumicoria supports multiple AI providers including OpenAI, Anthropic, Google Gemini, Perplexity, and Mistral. Available models depend on your plan.' },
-    { q: 'Can I switch plans at any time?', a: 'Yes. Upgrades take effect immediately with prorated charges. Downgrades apply at the end of the current billing period.' },
-    { q: 'Is there a free trial for paid plans?', a: 'Yes! Starter and Professional plans include a 14-day free trial. No charge until the trial ends.' },
+    { q: 'Can I switch plans at any time?', a: 'Plan changes depend on your billing provider. Contact support if your billing portal does not offer the change you need.' },
+    { q: 'When is my paid plan activated?', a: 'After the billing provider confirms your payment. Checkout completion alone does not activate the plan.' },
     { q: 'What happens when I hit my usage limit?', a: "You'll be notified and prompted to upgrade. Running operations will complete — we won't cut you off mid-task." },
-    { q: 'Is my payment information secure?', a: 'All payments are processed by Stripe, PCI Level 1 certified — the highest level of security in the payments industry. We never store your card details.' },
+    { q: 'Is my payment information secure?', a: 'Payments use secure hosted checkout. Lumicoria does not store your card details.' },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -289,7 +289,7 @@ const Pricing = () => {
                         Start free and scale as you grow. Choose the plan that matches your needs today.
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm text-gray-500">
-                        {['Cancel anytime', '14-day free trial', 'No credit card required'].map((tag) => (
+                        {['Free plan available', 'Secure hosted checkout', 'USD pricing'].map((tag) => (
                             <span key={tag} className="rounded-full border border-gray-200 bg-gray-50 px-4 py-1.5 text-xs font-medium">
                                 {tag}
                             </span>
@@ -474,7 +474,7 @@ const Pricing = () => {
                                                 className={`w-full rounded-lg text-sm font-semibold ${scheme.btnClass}`}
                                                 onClick={() => navigate('/billing')}
                                             >
-                                                Start Free Trial <ArrowRight className="h-4 w-4 ml-2" />
+                                                Choose Plan <ArrowRight className="h-4 w-4 ml-2" />
                                             </Button>
                                         )}
                                     </div>
@@ -558,13 +558,13 @@ const Pricing = () => {
                                             className={`w-full rounded-lg text-sm font-semibold ${plan.btnClass}`}
                                             onClick={() => navigate('/signup?plan=' + plan.key)}
                                         >
-                                            Start Free Trial <ArrowRight className="h-4 w-4 ml-2" />
+                                            Choose Plan <ArrowRight className="h-4 w-4 ml-2" />
                                         </Button>
                                     )}
 
                                     {plan.pricePerSeat !== null && (
                                         <p className="mt-3 text-[11px] text-gray-400 text-center">
-                                            Minimum {plan.seatsMin} seats · 14-day trial · No card required
+                                            Minimum {plan.seatsMin} seats · billed in USD
                                         </p>
                                     )}
                                 </div>
@@ -706,7 +706,7 @@ const Pricing = () => {
                     {[
                         { icon: Lock, label: 'SSL Encrypted' },
                         { icon: Shield, label: 'PCI Compliant' },
-                        { icon: CreditCard, label: 'Powered by Stripe' },
+                        { icon: CreditCard, label: 'Secure hosted checkout' },
                     ].map((badge) => (
                         <div key={badge.label} className="flex items-center gap-2 text-gray-400">
                             <badge.icon className="h-4 w-4" />

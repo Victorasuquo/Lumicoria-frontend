@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { orgBillingApi, type OrgSubscription } from "@/services/workspaceApi";
+import { billingApi } from "@/services/api";
 import {
   GlassCard, SectionHeader, Button, Input, Skeleton, OrbEmptyState,
   KpiTile, CardGrid, BrandPill, PlanBadge, SeatCounter, TabBar,
@@ -58,6 +59,11 @@ export const AdminBilling: React.FC = () => {
   const [billingEmail, setBillingEmail] = useState("");
   const [taxId, setTaxId] = useState("");
   const [poNumber, setPoNumber] = useState("");
+  const [newPlan, setNewPlan] = useState<"team" | "business">("team");
+  const [newCycle, setNewCycle] = useState<"monthly" | "yearly">("monthly");
+  const [newSeats, setNewSeats] = useState(3);
+  const [billingCountry, setBillingCountry] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const load = async () => {
     if (!activeOrgId) return;
@@ -85,10 +91,70 @@ export const AdminBilling: React.FC = () => {
   };
   useEffect(() => { void load(); }, [activeOrgId]); // eslint-disable-line
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const result = url.searchParams.get("billing");
+    if (!result) return;
+    url.searchParams.delete("billing");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    if (result === "canceled") {
+      sessionStorage.removeItem("lumicoria.org_billing.checkout_id");
+      toast.info("Checkout canceled. No changes were made.");
+      return;
+    }
+    if (result !== "success") return;
+    toast.info("Payment is processing. Your workspace plan will update after confirmation.");
+    const checkoutId = sessionStorage.getItem("lumicoria.org_billing.checkout_id");
+    if (!checkoutId) return;
+    let attempts = 0;
+    const timer = window.setInterval(async () => {
+      attempts += 1;
+      try {
+        const checkout = await billingApi.getCheckoutStatus(checkoutId);
+        if (checkout.status === "paid") {
+          window.clearInterval(timer);
+          sessionStorage.removeItem("lumicoria.org_billing.checkout_id");
+          toast.success("Workspace payment confirmed.");
+          await load();
+        } else if (["failed", "canceled", "past_due"].includes(checkout.status)) {
+          window.clearInterval(timer);
+          toast.error("Workspace payment was not confirmed.");
+        }
+      } catch {
+        if (attempts >= 15) window.clearInterval(timer);
+      }
+      if (attempts >= 15) window.clearInterval(timer);
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeOrgId]); // eslint-disable-line
+
+  const startCheckout = async () => {
+    if (!activeOrgId || !/^[A-Z]{2}$/.test(billingCountry.toUpperCase()) || billingCountry.toUpperCase() === "XX") {
+      toast.error("Enter your two-letter billing country code.");
+      return;
+    }
+    setCheckoutLoading(true);
+    try {
+      const checkout = await billingApi.createCheckout({
+        plan_key: newPlan,
+        billing_cycle: newCycle,
+        billing_country: billingCountry.toUpperCase(),
+        scope: "organization",
+        organization_id: activeOrgId,
+        seats: newSeats,
+      });
+      sessionStorage.setItem("lumicoria.org_billing.checkout_id", checkout.checkout_id || checkout.session_id);
+      window.location.href = checkout.checkout_url;
+    } catch (error: any) {
+      toast.error(error?.response?.data?.detail || "Could not start workspace checkout.");
+      setCheckoutLoading(false);
+    }
+  };
+
   const openPortal = async () => {
     if (!activeOrgId) return;
-    try { const r: any = await orgBillingApi.portal(activeOrgId, { return_url: window.location.href });
-      if (r?.url) window.location.href = r.url; }
+    try { const r = await orgBillingApi.portal(activeOrgId, window.location.href);
+      if (r?.portal_url) window.location.href = r.portal_url; }
     catch (e: any) { toast.error(e?.response?.data?.detail || "Portal failed."); }
   };
 
@@ -163,8 +229,26 @@ export const AdminBilling: React.FC = () => {
         eyebrow="Admin"
         title="Billing & seats"
         subtitle="Plan, cadence, seats, invoices, credits, promo codes, and account details."
-        right={<Button tone="outline" onClick={openPortal}><ExternalLink size={14} /> Stripe portal</Button>}
+        right={sub?.provider === "stripe" || sub?.provider === "dodo" ? <Button tone="outline" onClick={openPortal}><ExternalLink size={14} /> Billing portal</Button> : undefined}
       />
+
+      {(!sub || !["active", "trialing", "past_due"].includes(sub.status)) && (
+        <GlassCard padding={20}>
+          <h3 style={{ margin: 0, fontFamily: tokens.DISPLAY_STACK, fontSize: 16 }}>Start workspace billing</h3>
+          <p style={{ color: tokens.SLATE_600, fontSize: 13 }}>Team and Business subscriptions use USD per-seat pricing. Your provider is selected by Lumicoria.</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+            <select value={newPlan} onChange={event => {
+              const plan = event.target.value as "team" | "business";
+              setNewPlan(plan);
+              setNewSeats(current => Math.max(plan === "business" ? 5 : 3, current));
+            }}><option value="team">Team</option><option value="business">Business</option></select>
+            <select value={newCycle} onChange={event => setNewCycle(event.target.value as "monthly" | "yearly")}><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select>
+            <Input type="number" min={newPlan === "business" ? 5 : 3} max={newPlan === "business" ? 200 : 25} value={newSeats} onChange={event => setNewSeats(Math.min(newPlan === "business" ? 200 : 25, Math.max(newPlan === "business" ? 5 : 3, Number(event.target.value) || (newPlan === "business" ? 5 : 3))))} style={{ maxWidth: 90 }} />
+            <Input maxLength={2} value={billingCountry} onChange={event => setBillingCountry(event.target.value.toUpperCase().slice(0, 2))} placeholder="Country (NG, US…)" style={{ maxWidth: 160 }} />
+            <Button onClick={startCheckout} disabled={checkoutLoading}>{checkoutLoading ? "Opening checkout…" : "Continue to checkout"}</Button>
+          </div>
+        </GlassCard>
+      )}
 
       {alerts.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -203,12 +287,12 @@ export const AdminBilling: React.FC = () => {
                 <span style={{ fontSize: 12, color: tokens.SLATE_500 }}>{sub?.status}</span>
               </div>
               <SeatCounter used={sub?.seats_used ?? 0} purchased={sub?.seats_purchased ?? 0} style={{ marginTop: 12 }} />
-              <div style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
+              {sub?.provider === "stripe" && <div style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
                 {["team", "business", "enterprise"].filter(p => p !== sub?.plan).map(p => (
                   <Button key={p} tone="outline" size="sm" onClick={() => changePlan(p)}>Switch to {p}</Button>
                 ))}
-              </div>
-              <div style={{ marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}>
+              </div>}
+              {sub?.provider === "stripe" && <div style={{ marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}>
                 <span style={{ fontSize: 11, color: tokens.SLATE_500, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>Cadence</span>
                 {["monthly", "annual"].map(c => (
                   <button key={c} onClick={() => changeCadence(c)} style={{
@@ -219,14 +303,14 @@ export const AdminBilling: React.FC = () => {
                     cursor: "pointer",
                   }}>{c}</button>
                 ))}
-              </div>
-              <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
+              </div>}
+              {sub?.provider === "stripe" && <div style={{ marginTop: 14, display: "flex", gap: 8 }}>
                 {(sub as any)?.cancel_at_period_end ? (
                   <Button tone="ghost" onClick={uncancel}>Resume subscription</Button>
                 ) : (
                   <Button tone="ghost" onClick={cancel} style={{ color: tokens.RED }}>Cancel at period end</Button>
                 )}
-              </div>
+              </div>}
             </GlassCard>
 
             <GlassCard padding={20}>

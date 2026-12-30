@@ -121,6 +121,7 @@ export interface OrgSubscription {
   current_period_start?: string | null;
   current_period_end?: string | null;
   trial_end?: string | null;
+  provider?: string | null;
 }
 
 export interface AnalyticsOverview {
@@ -299,7 +300,7 @@ export interface SessionPolicy {
 
 // ───────────────────────────────────────────── workspace
 
-export const workspaceApi = {
+const workspaceApiBase = {
   list: async (): Promise<{ count: number; workspaces: Array<Record<string, any>> }> => {
     const { data } = await api.get("/workspaces");
     return data;
@@ -334,7 +335,7 @@ export const workspaceApi = {
 
 // ───────────────────────────────────────────── teams
 
-export const teamApi = {
+const teamApiBase = {
   list: async (orgId: ID, opts: { includeArchived?: boolean; onlyMine?: boolean; search?: string } = {}): Promise<Team[]> => {
     const params = new URLSearchParams();
     if (opts.includeArchived) params.set("include_archived", "true");
@@ -436,7 +437,7 @@ export const teamApi = {
 
 // ───────────────────────────────────────────── projects v2
 
-export const projectV2Api = {
+const projectV2ApiBase = {
   list: async (orgId: ID, opts: { teamId?: ID; onlyMine?: boolean; status?: string; includeArchived?: boolean; search?: string } = {}): Promise<ProjectV2[]> => {
     const params = new URLSearchParams();
     if (opts.teamId) params.set("team_id", opts.teamId);
@@ -529,7 +530,7 @@ export const projectV2Api = {
 
 // ───────────────────────────────────────────── org billing
 
-export const orgBillingApi = {
+const orgBillingApiBase = {
   subscription: async (orgId: ID): Promise<OrgSubscription> => {
     const { data } = await api.get(`/org-billing/${orgId}/subscription`);
     return data as OrgSubscription;
@@ -581,7 +582,7 @@ export const orgBillingApi = {
 
 // ───────────────────────────────────────────── analytics v2
 
-export const analyticsV2Api = {
+const analyticsV2ApiBase = {
   orgOverview: async (orgId: ID, range = "30d"): Promise<AnalyticsOverview> => {
     const { data } = await api.get(`/analytics-v2/org/${orgId}/overview?time_range=${range}`);
     return data;
@@ -617,7 +618,7 @@ export const analyticsV2Api = {
 
 // ───────────────────────────────────────────── agents v2
 
-export const agentsV2Api = {
+const agentsV2ApiBase = {
   platform: async () => (await api.get("/agents-v2/platform")).data as { count: number; agents: Array<{ key: string; name: string; description?: string }> },
   metrics: async (params: { organization_id?: ID; agent_key?: string; project_id?: ID; team_id?: ID; window?: string } = {}) => {
     const q = new URLSearchParams();
@@ -661,7 +662,7 @@ export const agentsV2Api = {
 
 // ───────────────────────────────────────────── reminders / automations / comments
 
-export const remindersApi = {
+const remindersApiBase = {
   list: (params: { state?: string; upcoming_only?: boolean; organization_id?: ID } = {}) => {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => { if (v != null && v !== false) q.set(k, String(v)); });
@@ -677,7 +678,7 @@ export const remindersApi = {
   delete: (id: ID) => api.delete(`/reminders/${id}`),
 };
 
-export const automationsApi = {
+const automationsApiBase = {
   list: (params: { organization_id?: ID; enabled?: boolean; project_id?: ID; team_id?: ID } = {}) => {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => { if (v != null) q.set(k, String(v)); });
@@ -741,7 +742,7 @@ export const notificationRulesApi = {
 
 // ───────────────────────────────────────────── enterprise
 
-export const enterpriseApi = {
+const enterpriseApiBase = {
   // API tokens
   listApiTokens: (orgId: ID) => api.get(`/enterprise/${orgId}/api-tokens`).then(r => r.data as ApiTokenRow[]),
   scopes: () => api.get("/enterprise/api-tokens/scopes").then(r => r.data as { scopes: string[] }),
@@ -802,7 +803,7 @@ export const presenceApi = {
 
 // ── workspaceApi (federated workspace router) ────────────────────────
 
-Object.assign(workspaceApi, {
+export const workspaceApi = Object.assign(workspaceApiBase, {
   list: () => api.get(`/workspaces`).then(r => r.data),
   search: (orgId: ID, q: string) =>
     api.get(`/workspaces/${orgId}/search`, { params: { q } }).then(r => r.data),
@@ -934,7 +935,7 @@ export const orgExtendedApi = {
 
 // ── teamApi extension — teams + teams-extended ───────────────────────
 
-Object.assign(teamApi, {
+export const teamApi = Object.assign(teamApiBase, {
   branding: (orgId: ID, teamId: ID) =>
     api.get(`/organizations/${orgId}/teams/${teamId}/branding`).then(r => r.data),
   updateBranding: (orgId: ID, teamId: ID, patch: Record<string, any>) =>
@@ -1029,7 +1030,7 @@ Object.assign(teamApi, {
 
 // ── projectV2Api extension — projects-v2 + projects-v2-extended ─────
 
-Object.assign(projectV2Api, {
+export const projectV2Api = Object.assign(projectV2ApiBase, {
   transferToTeam: (orgId: ID, projectId: ID, teamId: string) =>
     api.post(`/organizations/${orgId}/projects/${projectId}/transfer-to-team`, { team_id: teamId }).then(r => r.data),
   duplicate: (orgId: ID, projectId: ID) =>
@@ -1152,7 +1153,7 @@ Object.assign(projectV2Api, {
 
 // ── agentsV2Api extension — agents-v2 + agents-v2-extras ─────────────
 
-Object.assign(agentsV2Api, {
+export const agentsV2Api = Object.assign(agentsV2ApiBase, {
   // Run actions
   runCost: (runId: string) => api.get(`/agents-v2/runs/${runId}/cost`).then(r => r.data),
   runTimeline: (runId: string) => api.get(`/agents-v2/runs/${runId}/timeline`).then(r => r.data),
@@ -1258,7 +1259,7 @@ Object.assign(agentsV2Api, {
 
 // ── analyticsV2Api extension — analytics-v2 + analytics-v2-extras ────
 
-Object.assign(analyticsV2Api, {
+export const analyticsV2Api = Object.assign(analyticsV2ApiBase, {
   // Org granular
   orgTasks: (orgId: ID, timeRange = "30d") =>
     api.get(`/analytics-v2/org/${orgId}/tasks`, { params: { time_range: timeRange } }).then(r => r.data),
@@ -1331,7 +1332,7 @@ Object.assign(analyticsV2Api, {
 
 // ── enterpriseApi extension ───────────────────────────────────────────
 
-Object.assign(enterpriseApi, {
+export const enterpriseApi = Object.assign(enterpriseApiBase, {
   webhookDeliveries: (orgId: ID, webhookId: string) =>
     api.get(`/enterprise/${orgId}/webhooks/${webhookId}/deliveries`).then(r => r.data),
   rotateWebhookSecret: (orgId: ID, webhookId: string) =>
@@ -1348,7 +1349,7 @@ Object.assign(enterpriseApi, {
 
 // ── orgBillingApi extension ───────────────────────────────────────────
 
-Object.assign(orgBillingApi, {
+export const orgBillingApi = Object.assign(orgBillingApiBase, {
   changePlan: (orgId: ID, payload: { plan: string; cadence?: string }) =>
     api.post(`/org-billing/${orgId}/plan/change`, payload).then(r => r.data),
   changeCadence: (orgId: ID, payload: { cadence: string }) =>
@@ -1430,7 +1431,7 @@ Object.assign(orgBillingApi, {
 
 // ── automationsApi extension ──────────────────────────────────────────
 
-Object.assign(automationsApi, {
+export const automationsApi = Object.assign(automationsApiBase, {
   testRun: (automationId: string, payload?: any) =>
     api.post(`/automations/${automationId}/test-run`, payload || {}).then(r => r.data),
   eventCatalogue: () => api.get(`/automations/event-catalogue`).then(r => r.data),
@@ -1440,7 +1441,7 @@ Object.assign(automationsApi, {
 
 // ── remindersApi extension ────────────────────────────────────────────
 
-Object.assign(remindersApi, {
+export const remindersApi = Object.assign(remindersApiBase, {
   bulkSnooze: (payload: { reminder_ids: string[]; snooze_until: string }) =>
     api.post(`/reminders/bulk-snooze`, payload).then(r => r.data),
   bulkCreate: (payload: { reminders: Array<Partial<ReminderRow>> }) =>

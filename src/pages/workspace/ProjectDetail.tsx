@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import api from "@/services/api";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import {
-  projectV2Api, agentsV2Api, teamApi, workspaceApi,
+  projectV2Api, agentsV2Api, teamApi, workspaceApi, analyticsV2Api,
   type ProjectV2, type ProjectMember, type ProjectAgent, type AnalyticsOverview,
   type Team,
 } from "@/services/workspaceApi";

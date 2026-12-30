@@ -1440,6 +1440,19 @@ export interface SubscriptionInfo {
   current_period_end: string | null;
   trial_end: string | null;
   is_active: boolean;
+  provider?: string | null;
+  billing_scope?: string;
+  billing_country?: string | null;
+  currency?: string;
+}
+
+export interface CheckoutStatus {
+  checkout_id: string;
+  provider: string;
+  status: string;
+  plan_key: string;
+  billing_cycle: string;
+  currency: string;
 }
 
 export interface UsageInfo {
@@ -1458,15 +1471,22 @@ export interface UsageInfo {
 export interface CheckoutResponse {
   checkout_url: string;
   session_id: string;
+  checkout_id?: string;
+  provider?: string;
+  status?: string;
+  currency?: string;
+  amount?: number | null;
 }
 
 export interface PortalResponse {
   portal_url: string;
+  provider?: string;
 }
 
 // ─── Invoice & Credit Types ───────────────────────────────────────────────
 
 export interface InvoiceItem {
+  provider?: string;
   invoice_id: string;
   invoice_number: string | null;
   amount_due: number;
@@ -1524,8 +1544,12 @@ export const billingApi = {
     return response.data;
   },
 
-  createCheckout: async (data: { price_id: string; success_url?: string; cancel_url?: string }): Promise<CheckoutResponse> => {
+  createCheckout: async (data: { plan_key: string; billing_cycle?: 'monthly' | 'yearly'; billing_country?: string; scope?: 'user' | 'organization'; organization_id?: string; seats?: number; idempotency_key?: string; success_url?: string; cancel_url?: string }): Promise<CheckoutResponse> => {
     const response = await api.post<CheckoutResponse>('/billing/checkout', data);
+    return response.data;
+  },
+  getCheckoutStatus: async (checkoutId: string): Promise<CheckoutStatus> => {
+    const response = await api.get<CheckoutStatus>(`/billing/checkouts/${encodeURIComponent(checkoutId)}`);
     return response.data;
   },
 
@@ -1542,12 +1566,12 @@ export const billingApi = {
   },
 
   getInvoicePdf: async (invoiceId: string): Promise<{ pdf_url: string }> => {
-    const response = await api.get<{ pdf_url: string }>(`/billing/invoices/${invoiceId}/pdf`);
+    const response = await api.get<{ pdf_url: string }>(`/billing/invoices/${encodeURIComponent(invoiceId)}/pdf`);
     return response.data;
   },
 
   exportInvoice: async (invoiceId: string): Promise<Record<string, unknown>> => {
-    const response = await api.get(`/billing/invoices/${invoiceId}/export`);
+    const response = await api.get(`/billing/invoices/${encodeURIComponent(invoiceId)}/export`);
     return response.data;
   },
 

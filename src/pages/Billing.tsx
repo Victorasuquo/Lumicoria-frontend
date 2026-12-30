@@ -23,14 +23,6 @@ import { useToast } from '@/hooks/use-toast';
    Constants
    ═══════════════════════════════════════════════════════════════════ */
 
-const PRICE_IDS = {
-    starter_monthly: import.meta.env.VITE_STRIPE_PRICE_STARTER_MONTHLY || '',
-    starter_yearly: import.meta.env.VITE_STRIPE_PRICE_STARTER_YEARLY || '',
-    pro_monthly: import.meta.env.VITE_STRIPE_PRICE_PRO_MONTHLY || '',
-    pro_yearly: import.meta.env.VITE_STRIPE_PRICE_PRO_YEARLY || '',
-    enterprise: import.meta.env.VITE_STRIPE_PRICE_ENTERPRISE || '',
-};
-
 const STATUS_COLORS: Record<string, string> = {
     active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     trialing: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -278,12 +270,12 @@ function FeatureCell({ value }: { value: string | boolean }) {
 function FAQSection() {
     const [openIndex, setOpenIndex] = useState<number | null>(null);
     const faqs = [
-        { q: 'Can I switch plans at any time?', a: 'Yes. Upgrades take effect immediately with prorated charges. Downgrades apply at the end of the current billing period.' },
+        { q: 'Can I switch plans at any time?', a: 'Plan changes depend on your billing provider. Contact support if your billing portal does not offer the change you need.' },
         { q: 'What happens when I hit my usage limit?', a: "You'll be notified and prompted to upgrade. Running operations will complete — we won't cut you off mid-task." },
-        { q: 'How do I cancel my subscription?', a: 'Open the Billing Portal via the "Manage in Stripe" button. You can cancel, update payment methods, and download invoices there.' },
-        { q: 'Is there a free trial?', a: 'Yes! Starter and Professional plans include a 14-day free trial. No charge until the trial ends.' },
+        { q: 'How do I cancel my subscription?', a: 'Use your billing portal when available, or contact support for help with your subscription.' },
+        { q: 'When is my plan activated?', a: 'Your plan updates after our billing provider confirms payment. This can take a few minutes after checkout.' },
         { q: 'How do credits work?', a: 'Credits are granted automatically with each payment. They reflect your usage balance and are tracked in the Credits tab.' },
-        { q: 'Is my payment information secure?', a: 'Absolutely. All payments are processed by Stripe, which is PCI Level 1 certified — the highest level of security in the payments industry. We never store your card details.' },
+        { q: 'Is my payment information secure?', a: 'Payments are handled by our selected provider through hosted checkout. Lumicoria does not store your card details.' },
     ];
     return (
         <div className="rounded-2xl border border-gray-100 bg-white p-6 sm:p-8">
@@ -322,7 +314,7 @@ function TrustBadges() {
             {[
                 { icon: Lock, label: 'SSL Encrypted' },
                 { icon: Shield, label: 'PCI Compliant' },
-                { icon: CreditCard, label: 'Powered by Stripe' },
+                { icon: CreditCard, label: 'Secure hosted checkout' },
             ].map((badge) => (
                 <div key={badge.label} className="flex items-center gap-2 text-gray-400">
                     <badge.icon className="h-4 w-4" />
@@ -393,6 +385,7 @@ const Billing: React.FC = () => {
     const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
     const [portalLoading, setPortalLoading] = useState(false);
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+    const [billingCountry, setBillingCountry] = useState('');
     const [activeTab, setActiveTab] = useState('overview');
     const [downloadingInvoice, setDownloadingInvoice] = useState<string | null>(null);
     const [showComparison, setShowComparison] = useState(false);
@@ -424,24 +417,60 @@ const Billing: React.FC = () => {
         load();
     }, []);
 
-    /* ── Handle Stripe redirect params ── */
+    /* ── Handle hosted checkout redirect params ── */
     useEffect(() => {
         const billingStatus = searchParams.get('billing');
+        if (billingStatus) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('billing');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        }
         if (billingStatus === 'success') {
-            toast({ title: 'Subscription activated!', description: 'Your plan has been updated successfully.' });
-            window.history.replaceState({}, '', '/billing');
+            toast({ title: 'Payment is processing', description: 'Your plan will update after the payment is confirmed.' });
+            const checkoutId = sessionStorage.getItem('lumicoria.billing.checkout_id');
+            if (checkoutId) {
+                let attempts = 0;
+                const timer = window.setInterval(async () => {
+                    attempts += 1;
+                    try {
+                        const checkout = await billingApi.getCheckoutStatus(checkoutId);
+                        if (checkout.status === 'paid') {
+                            window.clearInterval(timer);
+                            sessionStorage.removeItem('lumicoria.billing.checkout_id');
+                            setSubscription(await billingApi.getSubscription());
+                            toast({ title: 'Payment confirmed', description: 'Your plan is now active.' });
+                        } else if (['failed', 'canceled', 'past_due'].includes(checkout.status)) {
+                            window.clearInterval(timer);
+                            sessionStorage.removeItem('lumicoria.billing.checkout_id');
+                            toast({ title: 'Payment not confirmed', description: 'Please check your billing provider or contact support.', variant: 'destructive' });
+                        }
+                    } catch {
+                        if (attempts >= 60) window.clearInterval(timer);
+                    }
+                    if (attempts >= 60) window.clearInterval(timer);
+                }, 2000);
+                return () => window.clearInterval(timer);
+            }
         } else if (billingStatus === 'canceled') {
+            sessionStorage.removeItem('lumicoria.billing.checkout_id');
             toast({ title: 'Checkout canceled', description: 'No changes were made.', variant: 'destructive' });
-            window.history.replaceState({}, '', '/billing');
         }
     }, [searchParams, toast]);
 
     /* ── Handlers ── */
-    const handleCheckout = async (priceId: string) => {
-        if (!priceId) return;
-        setCheckoutLoading(priceId);
+    const handleCheckout = async (planKey: string) => {
+        if (!/^[A-Z]{2}$/.test(billingCountry.trim().toUpperCase()) || billingCountry.trim().toUpperCase() === 'XX') {
+            toast({ title: 'Enter your billing country', description: 'Use its two-letter country code, such as NG or US.', variant: 'destructive' });
+            return;
+        }
+        setCheckoutLoading(planKey);
         try {
-            const result = await billingApi.createCheckout({ price_id: priceId });
+            const result = await billingApi.createCheckout({
+                plan_key: planKey,
+                billing_cycle: billingCycle,
+                billing_country: billingCountry.trim().toUpperCase(),
+            });
+            sessionStorage.setItem('lumicoria.billing.checkout_id', result.checkout_id || result.session_id);
             window.location.href = result.checkout_url;
         } catch (err: any) {
             toast({ title: 'Checkout failed', description: err?.response?.data?.detail || 'Please try again.', variant: 'destructive' });
@@ -494,23 +523,11 @@ const Billing: React.FC = () => {
         }
     };
 
-    const getPriceId = (planKey: string): string => {
-        if (billingCycle === 'yearly') {
-            if (planKey === 'starter') return PRICE_IDS.starter_yearly;
-            if (planKey === 'professional') return PRICE_IDS.pro_yearly;
-        } else {
-            if (planKey === 'starter') return PRICE_IDS.starter_monthly;
-            if (planKey === 'professional') return PRICE_IDS.pro_monthly;
-        }
-        if (planKey === 'enterprise') return PRICE_IDS.enterprise;
-        return '';
-    };
-
     const getDisplayPrice = (plan: PlanInfo): string => {
         if (!plan.price_monthly) return 'Custom';
         if (plan.price_monthly === 0) return '$0';
         if (billingCycle === 'yearly') {
-            const yearly = Math.round(plan.price_monthly * 12 * 0.8);
+            const yearly = Math.round(plan.price_monthly * 12 * 0.85);
             return `$${Math.round(yearly / 12)}`;
         }
         return `$${plan.price_monthly}`;
@@ -560,7 +577,7 @@ const Billing: React.FC = () => {
                                     {STATUS_LABELS[subscription.status] || subscription.status}
                                 </Badge>
                             )}
-                            {currentPlan !== 'free' && (
+                            {currentPlan !== 'free' && (!subscription?.provider || ['stripe', 'dodo'].includes(subscription.provider)) && (
                                 <Button
                                     variant="outline"
                                     size="sm"
@@ -569,7 +586,7 @@ const Billing: React.FC = () => {
                                     disabled={portalLoading}
                                 >
                                     {portalLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <ExternalLink className="h-3.5 w-3.5 mr-1.5" />}
-                                    Stripe Portal
+                                    Billing Portal
                                 </Button>
                             )}
                         </div>
@@ -590,9 +607,11 @@ const Billing: React.FC = () => {
                             <p className="text-sm font-medium text-red-800">Payment past due</p>
                             <p className="text-xs text-red-600 mt-0.5">Please update your payment method to avoid service interruption.</p>
                         </div>
-                        <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs" onClick={handlePortal}>
-                            Update Payment
-                        </Button>
+                        {(!subscription?.provider || ['stripe', 'dodo'].includes(subscription.provider)) && (
+                            <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs" onClick={handlePortal}>
+                                Update Payment
+                            </Button>
+                        )}
                     </motion.div>
                 )}
 
@@ -627,7 +646,7 @@ const Billing: React.FC = () => {
                                 <p className="text-xs text-gray-400 mt-1">Renews {formatDate(subscription.current_period_end)}</p>
                             )}
                             <div className="mt-4 pt-4 border-t border-gray-100">
-                                {currentPlan !== 'free' ? (
+                                {currentPlan !== 'free' && (!subscription?.provider || ['stripe', 'dodo'].includes(subscription.provider)) ? (
                                     <button className="text-xs font-medium text-gray-900 hover:text-gray-600 flex items-center gap-1 transition-colors" onClick={handlePortal}>
                                         Manage Billing <ChevronRight className="h-3 w-3" />
                                     </button>
@@ -717,7 +736,7 @@ const Billing: React.FC = () => {
                                         { icon: Zap, label: 'Upgrade Plan', desc: 'Get more agent runs & features', onClick: () => setActiveTab('plans') },
                                         { icon: Receipt, label: 'View Invoices', desc: `${invoiceCount} invoice${invoiceCount !== 1 ? 's' : ''} available`, onClick: () => setActiveTab('invoices') },
                                         { icon: Coins, label: 'Credit History', desc: `${txCount} transaction${txCount !== 1 ? 's' : ''}`, onClick: () => setActiveTab('credits') },
-                                        { icon: ExternalLink, label: 'Billing Portal', desc: 'Manage on Stripe', onClick: handlePortal, isLoading: portalLoading },
+                                        { icon: ExternalLink, label: 'Billing Portal', desc: 'Manage your subscription', onClick: handlePortal, isLoading: portalLoading },
                                     ].map((action) => (
                                         <button
                                             key={action.label}
@@ -805,8 +824,8 @@ const Billing: React.FC = () => {
 
                             {/* Section Header */}
                             <div className="text-center max-w-xl mx-auto">
-                                <h2 className="text-xl font-bold text-gray-900 mb-2">Choose the right plan for your team</h2>
-                                <p className="text-sm text-gray-500">Start free and scale as you grow. All paid plans include a 14-day free trial.</p>
+                                <h2 className="text-xl font-bold text-gray-900 mb-2">Choose your individual plan</h2>
+                                <p className="text-sm text-gray-500">Start free and scale as you grow. Payment is handled through secure hosted checkout.</p>
                             </div>
 
                             {/* Billing Cycle Toggle */}
@@ -830,20 +849,32 @@ const Billing: React.FC = () => {
                                     >
                                         Yearly
                                         <span className="rounded-full bg-gray-900 text-white px-2 py-0.5 text-[10px] font-semibold">
-                                            -20%
+                                            -15%
                                         </span>
                                     </button>
                                 </div>
                             </div>
 
+                            <div className="flex items-center justify-center gap-3">
+                                <label htmlFor="billing-country" className="text-sm font-medium text-gray-600">Billing country</label>
+                                <input
+                                    id="billing-country"
+                                    value={billingCountry}
+                                    onChange={(event) => setBillingCountry(event.target.value.toUpperCase().slice(0, 2))}
+                                    placeholder="NG, US, GB…"
+                                    maxLength={2}
+                                    className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:border-gray-400"
+                                />
+                            </div>
+
                             {/* Plan Cards */}
                             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                                {plans.map((plan, index) => {
+                                {plans.filter((plan) => ['free', 'starter', 'professional', 'enterprise'].includes(plan.plan)).map((plan, index) => {
                                     const isCurrent = plan.plan === currentPlan;
                                     const isEnterprise = plan.plan === 'enterprise';
                                     const isFree = plan.plan === 'free';
                                     const isHighlighted = plan.plan === 'professional';
-                                    const priceId = getPriceId(plan.plan);
+                                    const planKey = plan.plan;
                                     const scheme = PLAN_LOGOS[plan.plan] || PLAN_LOGOS.free;
 
                                     return (
@@ -903,7 +934,7 @@ const Billing: React.FC = () => {
                                                 </div>
                                                 {billingCycle === 'yearly' && plan.price_monthly !== null && plan.price_monthly > 0 && (
                                                     <p className="text-xs text-gray-400 -mt-4 mb-4">
-                                                        ${Math.round(plan.price_monthly * 12 * 0.8)}/year — save ${Math.round(plan.price_monthly * 12 * 0.2)}/year
+                                                        ${Math.round(plan.price_monthly * 12 * 0.85)}/year — save ${Math.round(plan.price_monthly * 12 * 0.15)}/year
                                                     </p>
                                                 )}
 
@@ -960,12 +991,12 @@ const Billing: React.FC = () => {
                                                 ) : (
                                                     <Button
                                                         className={`w-full rounded-lg text-sm font-semibold transition-all ${scheme.btnClass}`}
-                                                        onClick={() => handleCheckout(priceId)}
+                                                        onClick={() => handleCheckout(planKey)}
                                                         disabled={!!checkoutLoading}
                                                     >
-                                                        {checkoutLoading === priceId && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                                                        {checkoutLoading === priceId ? 'Redirecting...' : 'Get Started'}
-                                                        {checkoutLoading !== priceId && <ArrowRight className="h-4 w-4 ml-2" />}
+                                                        {checkoutLoading === planKey && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+                                                        {checkoutLoading === planKey ? 'Redirecting...' : 'Get Started'}
+                                                        {checkoutLoading !== planKey && <ArrowRight className="h-4 w-4 ml-2" />}
                                                     </Button>
                                                 )}
                                             </div>
@@ -1046,7 +1077,7 @@ const Billing: React.FC = () => {
                                             disabled={portalLoading}
                                         >
                                             <ExternalLink className="h-3.5 w-3.5 mr-1.5" />
-                                            Open Stripe Portal
+                                            Open Billing Portal
                                         </Button>
                                     )}
                                 </div>
@@ -1107,7 +1138,7 @@ const Billing: React.FC = () => {
                                                                         variant="ghost" size="icon"
                                                                         className="h-8 w-8 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
                                                                         onClick={() => window.open(inv.hosted_invoice_url!, '_blank')}
-                                                                        title="View on Stripe"
+                                                                        title="View invoice"
                                                                     >
                                                                         <ExternalLink className="h-3.5 w-3.5" />
                                                                     </Button>
