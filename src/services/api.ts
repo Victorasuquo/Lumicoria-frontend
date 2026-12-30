@@ -1645,7 +1645,7 @@ export interface Notification {
 
 export const notificationApi = {
   getNotifications: async (unreadOnly: boolean = false, limit: number = 50, skip: number = 0): Promise<Notification[]> => {
-    const response = await api.get<Notification[]>('/notifications/', {
+    const response = await api.get<Notification[]>('/notifications', {
       params: { unread_only: unreadOnly, limit, skip }
     });
     return response.data;
