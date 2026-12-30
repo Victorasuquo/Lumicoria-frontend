@@ -77,6 +77,14 @@ export function getErrorMessage(error: unknown, fallback = 'Something went wrong
       .join('; ');
   }
 
+  // Plan caps return a structured detail object, not a string. Without this
+  // branch every 402 fell through to the generic fallback, so the user saw
+  // "Something went wrong" instead of which limit they hit and what to do.
+  if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
+    const d = detail as any;
+    if (typeof d.message === 'string' && d.message.trim()) return d.message;
+  }
+
   // Some endpoints return { message } instead of { detail }
   if (typeof data?.message === 'string') return data.message;
 
@@ -135,6 +143,23 @@ api.interceptors.response.use(
         window.location.href = '/login';
         return Promise.reject(refreshError);
       }
+    }
+
+    // Plan caps (402) and usage limits (429) are product events, not generic
+    // failures. Neither was handled here, and getErrorMessage could not read
+    // the structured detail object, so a blocked user saw "Something went
+    // wrong" with no sign of which limit they hit or what to do about it.
+    const status = error.response?.status;
+    if (status === 402 || status === 429) {
+      window.dispatchEvent(
+        new CustomEvent('lumicoria:usage-blocked', {
+          detail: {
+            status,
+            body: error.response?.data?.detail,
+            url: originalRequest?.url,
+          },
+        }),
+      );
     }
 
     return Promise.reject(error);

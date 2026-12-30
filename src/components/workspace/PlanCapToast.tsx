@@ -56,12 +56,21 @@ export function showPlanCapToast(err: PlanCapError, navigate?: NavigateFunction)
     cap: raw.cap ?? raw.limit ?? "plan",
     plan: raw.plan ?? raw.current_plan ?? "free",
   };
+  // Individual plans are managed at /billing; org plans at the workspace admin
+  // page, which is wrapped in <RequireCap cap="manage_billing">. Sending every
+  // user to the admin page meant a non-admin who hit a cap was dropped on a
+  // screen they cannot open.
+  const ORG_PLANS = ["team", "business", "enterprise"];
+  const billingPath = ORG_PLANS.includes((detail.plan || "").toLowerCase())
+    ? "/workspace/admin/billing"
+    : "/billing";
+
   const action = navigate
     ? {
         label: detail.upgrade_suggested
           ? `Upgrade to ${detail.upgrade_suggested.charAt(0).toUpperCase() + detail.upgrade_suggested.slice(1)}`
           : "Open billing",
-        onClick: () => navigate("/workspace/admin/billing"),
+        onClick: () => navigate(billingPath),
       }
     : undefined;
 

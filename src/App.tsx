@@ -70,6 +70,7 @@ import { WorkspaceProvider } from "./contexts/WorkspaceContext";
 import { RealtimeProvider } from "./contexts/RealtimeContext";
 import { PermissionsProvider } from "./contexts/PermissionsContext";
 import { NotificationsProvider } from "./contexts/NotificationsContext";
+import UsageBlockedGate from "./components/billing/UsageBlockedGate";
 const WorkspaceLayoutLazy = lazy(() => import("./components/workspace/WorkspaceLayout").then(m => ({ default: m.WorkspaceLayout })));
 const WorkspaceHome = lazy(() => import("./pages/workspace/WorkspaceHome"));
 const WorkspaceMembers = lazy(() => import("./pages/workspace/WorkspaceMembers"));
@@ -499,6 +500,7 @@ const App = () => (
                 <RealtimeProvider>
                   <WellbeingProvider>
                     <AppRoutes />
+                    <UsageBlockedGate />
                     <MoodPromptModal />
                     <CoachBubble />
                     <Suspense fallback={null}><CommandPalette /></Suspense>
