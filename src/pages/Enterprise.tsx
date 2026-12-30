@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { enterpriseApi, getErrorMessage } from "@/services/api";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import {
@@ -298,6 +299,11 @@ const Enterprise: React.FC = () => {
   const [requestText, setRequestText] = useState("");
   const [requestChip, setRequestChip] = useState<string | null>(null);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactCompany, setContactCompany] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -340,16 +346,27 @@ const Enterprise: React.FC = () => {
 
   const submitRequest = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSubmitError(null);
+    setSubmitting(true);
     try {
-      await fetch("/api/v1/org-billing/quote", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan: "enterprise", cadence, seats, request: requestText }),
+      // publicApi carries the configured API base and no auth interceptor.
+      // A relative fetch() here hit the frontend origin and 404'd, and the
+      // success screen rendered regardless, so every lead was lost silently.
+      await enterpriseApi.submitInquiry({
+        name: contactName.trim(),
+        email: contactEmail.trim(),
+        company: contactCompany.trim() || null,
+        seats,
+        cadence,
+        request: requestText.trim(),
       });
-    } catch {
-      // Preview mode still shows the composed handoff state.
+      setRequestSubmitted(true);
+    } catch (error) {
+      // Never claim success we did not get. Give the prospect a way through.
+      setSubmitError(getErrorMessage(error, "We could not send that just now."));
+    } finally {
+      setSubmitting(false);
     }
-    setRequestSubmitted(true);
   };
 
   return (
@@ -645,7 +662,54 @@ const Enterprise: React.FC = () => {
                 </div>
               ) : (
                 <>
-                  <label htmlFor="agent-request" className="text-sm font-semibold text-slate-700">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-name" className="text-sm font-semibold text-slate-700">
+                        Your name
+                      </label>
+                      <input
+                        id="contact-name"
+                        type="text"
+                        required
+                        autoComplete="name"
+                        value={contactName}
+                        onChange={(event) => setContactName(event.target.value)}
+                        placeholder="Ada Okafor"
+                        className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-[#6C4AB0] focus:ring-2 focus:ring-[#6C4AB0]/20"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email" className="text-sm font-semibold text-slate-700">
+                        Work email
+                      </label>
+                      <input
+                        id="contact-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={contactEmail}
+                        onChange={(event) => setContactEmail(event.target.value)}
+                        placeholder="ada@company.com"
+                        className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-[#6C4AB0] focus:ring-2 focus:ring-[#6C4AB0]/20"
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <label htmlFor="contact-company" className="text-sm font-semibold text-slate-700">
+                      Company <span className="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                      id="contact-company"
+                      type="text"
+                      autoComplete="organization"
+                      value={contactCompany}
+                      onChange={(event) => setContactCompany(event.target.value)}
+                      placeholder="Company name"
+                      className="mt-2 w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-950 outline-none transition placeholder:text-slate-400 focus:border-[#6C4AB0] focus:ring-2 focus:ring-[#6C4AB0]/20"
+                    />
+                  </div>
+
+                  <label htmlFor="agent-request" className="mt-6 block text-sm font-semibold text-slate-700">
                     Workflow brief
                   </label>
                   <textarea
@@ -662,16 +726,30 @@ const Enterprise: React.FC = () => {
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row">
                     <button
                       type="submit"
-                      disabled={!requestText.trim()}
+                      disabled={
+                        submitting ||
+                        !requestText.trim() ||
+                        !contactName.trim() ||
+                        !contactEmail.trim()
+                      }
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-[#6C4AB0] px-5 py-3 text-sm font-semibold text-white shadow-[0_18px_42px_rgba(50,36,99,0.22)] transition hover:-translate-y-0.5 hover:bg-[#5b3d99] active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none"
                     >
-                      Send to sales
+                      {submitting ? "Sending…" : "Send to sales"}
                       <Mail className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <ActionLink href="https://lumicoria.com" variant="secondary" external>
                       Fully custom deployment
                     </ActionLink>
                   </div>
+                  {submitError && (
+                    <p role="alert" className="mt-4 text-sm leading-6 text-red-600">
+                      {submitError} Please email{" "}
+                      <a href="mailto:sales@lumicoria.ai" className="font-semibold underline">
+                        sales@lumicoria.ai
+                      </a>{" "}
+                      and we will pick it up from there.
+                    </p>
+                  )}
                 </>
               )}
             </form>

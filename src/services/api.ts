@@ -3759,6 +3759,25 @@ const publicApi = axios.create({
   timeout: 30000,
 });
 
+export interface EnterpriseInquiryPayload {
+  name: string;
+  email: string;
+  company?: string | null;
+  seats: number;
+  cadence: "monthly" | "annual";
+  request: string;
+}
+
+export const enterpriseApi = {
+  /** Capture an Enterprise sales lead. Public, rate limited server-side. */
+  submitInquiry: async (
+    payload: EnterpriseInquiryPayload,
+  ): Promise<{ status: string; inquiry_id: string }> => {
+    const response = await publicApi.post("/org-billing/enterprise-inquiry", payload);
+    return response.data;
+  },
+};
+
 export const contactApi = {
   submit: async (payload: {
     name: string;
