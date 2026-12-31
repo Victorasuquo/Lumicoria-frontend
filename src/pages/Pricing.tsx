@@ -179,9 +179,9 @@ const TEAM_FEATURE_ROWS: {
 }[] = [
     { label: 'Seats',                              team: '3 to 25',            business: '5 to 200',         enterprise: 'Unlimited' },
     { label: 'Agents',                             team: 'All 21',             business: 'All 21',           enterprise: 'All 21' },
-    { label: 'Runs / seat / month (pooled)',       team: '1,500',              business: '3,000',            enterprise: 'Unlimited' },
+    { label: 'Runs / seat / month (pooled)',       team: '800',                business: '1,750',            enterprise: 'Unlimited' },
     { label: 'Documents / seat / month (pooled)',  team: '200',                business: '500',              enterprise: 'Unlimited' },
-    { label: 'Max File Upload',                    team: '25 MB',              business: '50 MB',            enterprise: '100 MB+' },
+    { label: 'Max File Upload',                    team: '50 MB',              business: '100 MB',           enterprise: '100 MB+' },
     { label: 'Shared projects + workspaces',       team: true,                 business: true,               enterprise: true },
     { label: 'Member roles',                       team: '4 roles',            business: '4 roles + custom', enterprise: 'Custom roles' },
     { label: 'Bulk email invites',                 team: true,                 business: true,               enterprise: true },
