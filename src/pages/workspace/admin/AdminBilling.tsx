@@ -316,7 +316,59 @@ export const AdminBilling: React.FC = () => {
             <GlassCard padding={20}>
               <h3 style={{ margin: 0, fontFamily: tokens.DISPLAY_STACK, fontSize: 16 }}>Usage this period</h3>
               {usage ? (
-                <pre style={{ fontSize: 12, color: tokens.SLATE_700, background: tokens.SLATE_50, padding: 14, borderRadius: 10, marginTop: 12, whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto" }}>{JSON.stringify(usage, null, 2)}</pre>
+                <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 14 }}>
+                  {/* Pooled across the whole org, which is how per-seat
+                      allowances are sold -- one member can use more than
+                      "their" share as long as the org total holds. */}
+                  {([
+                    { key: "ai_actions", label: "AI actions" },
+                    { key: "documents", label: "Documents" },
+                  ] as const).map(({ key, label }) => {
+                    const meter: any = (usage as any)[key];
+                    if (!meter || typeof meter.used !== "number") return null;
+                    const unlimited = meter.unlimited || meter.limit < 0;
+                    const ratio = unlimited || !meter.limit
+                      ? 0
+                      : Math.min(1, meter.used / meter.limit);
+                    const bar = ratio >= 0.9 ? tokens.RED
+                      : ratio >= 0.75 ? "#D97706" : tokens.PURPLE;
+                    return (
+                      <div key={key}>
+                        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+                          <span style={{ fontSize: 13, fontWeight: 600, color: tokens.INK }}>{label}</span>
+                          <span style={{ fontSize: 13, color: tokens.SLATE_700 }}>
+                            {unlimited
+                              ? `${meter.used.toLocaleString()} used · unlimited`
+                              : `${meter.used.toLocaleString()} of ${meter.limit.toLocaleString()}`}
+                          </span>
+                        </div>
+                        {!unlimited && (
+                          <>
+                            <div style={{ marginTop: 6, height: 6, borderRadius: 9999, background: "rgba(0,0,0,0.08)", overflow: "hidden" }}>
+                              <div style={{ width: `${Math.round(ratio * 100)}%`, height: "100%", borderRadius: 9999, background: bar, transition: "width .4s ease" }} />
+                            </div>
+                            <div style={{ fontSize: 11, color: tokens.SLATE_500, marginTop: 4 }}>
+                              {Math.max(0, meter.remaining ?? (meter.limit - meter.used)).toLocaleString()} left this month · pooled across {usage.seats_purchased || 1} seat{(usage.seats_purchased || 1) === 1 ? "" : "s"}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <div style={{ display: "flex", gap: 18, flexWrap: "wrap", borderTop: "1px solid rgba(0,0,0,0.06)", paddingTop: 12 }}>
+                    {([
+                      ["Seats in use", `${usage.seats_used ?? 0} of ${usage.seats_purchased ?? 0}`],
+                      ["Model calls", (usage as any).llm_calls?.toLocaleString?.() ?? "0"],
+                      ["Tokens", (((usage as any).tokens_in || 0) + ((usage as any).tokens_out || 0)).toLocaleString()],
+                    ] as const).map(([label, value]) => (
+                      <div key={label}>
+                        <div style={{ fontSize: 10, color: tokens.SLATE_500, fontWeight: 800, letterSpacing: 1.2, textTransform: "uppercase" }}>{label}</div>
+                        <div style={{ fontSize: 15, fontWeight: 700, color: tokens.INK, marginTop: 2 }}>{value}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               ) : <span style={{ color: tokens.SLATE_500, fontSize: 13 }}>No usage data yet.</span>}
             </GlassCard>
 

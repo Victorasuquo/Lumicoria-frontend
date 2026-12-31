@@ -13,7 +13,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, ArrowRight, CreditCard } from "lucide-react";
+import { AlertCircle, ArrowRight, Check, CreditCard, TrendingUp } from "lucide-react";
 
 import {
   Dialog,
@@ -36,6 +36,18 @@ interface BlockedDetail {
     plan?: string;
     current_plan?: string;
     upgrade_suggested?: string | null;
+    /** What the upgrade buys, computed server-side from PLAN_LIMITS so the
+     *  sell can never promise more than the backend actually grants. */
+    upgrade?: {
+      plan: string;
+      display_name: string;
+      price_monthly: number | null;
+      per_seat: boolean;
+      highlights: Array<{
+        label: string; from: number; to: number; unit: string; unlimited: boolean;
+      }>;
+      unlocks: string[];
+    } | null;
     message?: string;
     code?: string;
   } | string;
@@ -75,6 +87,7 @@ export const UsageBlockedGate: React.FC = () => {
   const capKey = body.cap || "";
   const capLabel = CAP_LABELS[capKey] || capKey.replace(/_/g, " ") || "plan limit";
   const upgradeTo = body.upgrade_suggested || null;
+  const upgrade = body.upgrade || null;
 
   // Org plans are managed on the workspace admin page, which is gated behind
   // manage_billing; individual plans at /billing. Sending everyone to the admin
@@ -99,7 +112,7 @@ export const UsageBlockedGate: React.FC = () => {
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-amber-50">
             <AlertCircle className="h-5 w-5 text-amber-600" aria-hidden="true" />
@@ -127,6 +140,63 @@ export const UsageBlockedGate: React.FC = () => {
             <p className="mt-2 text-xs text-slate-500">
               Your allowance resets at the start of next month.
             </p>
+          </div>
+        )}
+
+        {upgrade && (upgrade.highlights.length > 0 || upgrade.unlocks.length > 0) && (
+          <div className="rounded-lg border border-purple-200 bg-purple-50/60 p-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm font-semibold text-purple-900">
+                What {upgrade.display_name} gives you
+              </span>
+              {upgrade.price_monthly != null && (
+                <span className="text-sm font-bold text-purple-900">
+                  ${upgrade.price_monthly}
+                  <span className="font-medium text-purple-700">
+                    {upgrade.per_seat ? " /seat /mo" : " /mo"}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            {upgrade.highlights.length > 0 && (
+              <ul className="mt-3 space-y-1.5">
+                {upgrade.highlights.map((h) => (
+                  <li key={h.label} className="flex items-center gap-2 text-sm">
+                    <TrendingUp className="h-3.5 w-3.5 shrink-0 text-purple-600" aria-hidden="true" />
+                    <span className="text-slate-700">{h.label}</span>
+                    <span className="ml-auto font-medium text-slate-900">
+                      <span className="text-slate-400 line-through">
+                        {h.from.toLocaleString()}
+                      </span>
+                      {" → "}
+                      <span className="text-purple-700">
+                        {h.unlimited ? "Unlimited" : h.to.toLocaleString()}
+                      </span>
+                      {h.unit && !h.unit.startsWith("per") && (
+                        <span className="ml-1 font-normal text-slate-500">{h.unit}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {upgrade.unlocks.length > 0 && (
+              <ul className="mt-3 space-y-1.5 border-t border-purple-200/70 pt-3">
+                {upgrade.unlocks.slice(0, 4).map((feature) => (
+                  <li key={feature} className="flex items-center gap-2 text-sm text-slate-700">
+                    <Check className="h-3.5 w-3.5 shrink-0 text-purple-600" aria-hidden="true" />
+                    {feature}
+                  </li>
+                ))}
+                {upgrade.unlocks.length > 4 && (
+                  <li className="pl-5.5 text-xs text-slate-500">
+                    and {upgrade.unlocks.length - 4} more
+                  </li>
+                )}
+              </ul>
+            )}
           </div>
         )}
 

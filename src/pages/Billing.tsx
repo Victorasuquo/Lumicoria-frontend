@@ -46,21 +46,65 @@ const CREDIT_TX_ICONS: Record<string, { icon: typeof TrendingUp; color: string; 
     bonus: { icon: Sparkles, color: 'text-purple-600', bg: 'bg-purple-50' },
 };
 
-/* Feature comparison rows for the detailed table */
-const FEATURE_ROWS: { label: string; free: string | boolean; starter: string | boolean; professional: string | boolean; enterprise: string | boolean }[] = [
-    { label: 'AI Agents', free: '2', starter: '5', professional: '15', enterprise: 'Unlimited' },
-    { label: 'Agent Runs / Month', free: '50', starter: '500', professional: '5,000', enterprise: 'Unlimited' },
-    { label: 'Documents / Month', free: '10', starter: '100', professional: '1,000', enterprise: 'Unlimited' },
-    { label: 'Max File Upload', free: '5 MB', starter: '10 MB', professional: '50 MB', enterprise: '100 MB' },
-    { label: 'Knowledge Base Queries', free: '20', starter: '200', professional: '2,000', enterprise: 'Unlimited' },
-    { label: 'AI Models Access', free: 'Default only', starter: '4 models', professional: '6 models', enterprise: 'All models' },
-    { label: 'Advanced Features', free: false, starter: false, professional: true, enterprise: true },
-    { label: 'Custom Agent Templates', free: false, starter: false, professional: true, enterprise: true },
-    { label: 'API Access', free: false, starter: false, professional: true, enterprise: true },
-    { label: 'Priority Support', free: false, starter: false, professional: true, enterprise: true },
-    { label: 'Dedicated Account Manager', free: false, starter: false, professional: false, enterprise: true },
-    { label: 'SLA Guarantee', free: false, starter: false, professional: false, enterprise: true },
-];
+/* Feature comparison rows, BUILT FROM THE BACKEND'S OWN PLAN LIMITS.
+ *
+ * This table used to be hardcoded, and it drifted: it advertised Professional
+ * at 5,000 agent runs a month while the backend enforced 1,750, and Starter
+ * at 500 against 600. A customer who reads the table and then hits a wall at
+ * a third of the advertised number has been mis-sold, and nobody notices
+ * because the two numbers live in different repositories.
+ *
+ * Deriving the rows from `GET /billing/plans` means the page cannot promise
+ * something the enforcement layer will not honour.
+ */
+
+type PlanRowValue = string | boolean;
+
+interface FeatureRow {
+    label: string;
+    free: PlanRowValue;
+    starter: PlanRowValue;
+    professional: PlanRowValue;
+    enterprise: PlanRowValue;
+}
+
+const PLAN_ORDER = ['free', 'starter', 'professional', 'enterprise'] as const;
+
+/** -1 means unlimited everywhere in PLAN_LIMITS. */
+function planNumber(value: number | null | undefined, suffix = ''): string {
+    if (value === null || value === undefined) return '—';
+    if (value < 0) return 'Unlimited';
+    return `${value.toLocaleString()}${suffix}`;
+}
+
+function buildFeatureRows(plans: PlanInfo[]): FeatureRow[] {
+    const byPlan = new Map(plans.map(p => [String(p.plan).toLowerCase(), p]));
+    const pick = <T,>(fn: (p: any) => T, fallback: T): Record<string, T> =>
+        Object.fromEntries(PLAN_ORDER.map(key => {
+            const plan = byPlan.get(key);
+            return [key, plan ? fn(plan) : fallback];
+        })) as Record<string, T>;
+
+    const rows: Array<{ label: string; values: Record<string, PlanRowValue> }> = [
+        { label: 'AI Agents', values: pick((p: any) => planNumber(p.max_agents), '—') },
+        { label: 'AI Actions / Month', values: pick((p: any) => planNumber(p.max_agent_runs_per_month), '—') },
+        { label: 'Documents / Month', values: pick((p: any) => planNumber(p.max_documents_per_month), '—') },
+        { label: 'Max File Upload', values: pick((p: any) => planNumber(p.max_file_upload_mb, ' MB'), '—') },
+        { label: 'Knowledge Base Queries', values: pick((p: any) => planNumber(p.max_knowledge_base_queries), '—') },
+        { label: 'Advanced Features', values: pick((p: any) => !!p.advanced_features, false) },
+        { label: 'Custom Agent Templates', values: pick((p: any) => !!p.custom_agent_templates, false) },
+        { label: 'API Access', values: pick((p: any) => !!p.api_access, false) },
+        { label: 'Priority Support', values: pick((p: any) => !!p.priority_support, false) },
+    ];
+
+    return rows.map(row => ({
+        label: row.label,
+        free: row.values.free,
+        starter: row.values.starter,
+        professional: row.values.professional,
+        enterprise: row.values.enterprise,
+    }));
+}
 
 /* ═══════════════════════════════════════════════════════════════════
    Helpers
@@ -374,6 +418,9 @@ const Billing: React.FC = () => {
 
     // ── Data ──
     const [plans, setPlans] = useState<PlanInfo[]>([]);
+    // Derived, never hardcoded: the comparison table must agree with
+    // what the backend actually enforces.
+    const featureRows = React.useMemo(() => buildFeatureRows(plans), [plans]);
     const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
     const [usage, setUsage] = useState<UsageInfo | null>(null);
     const [creditBalance, setCreditBalance] = useState<CreditBalance | null>(null);
@@ -1036,7 +1083,7 @@ const Billing: React.FC = () => {
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    {FEATURE_ROWS.map((row, i) => (
+                                                    {featureRows.map((row, i) => (
                                                         <tr key={row.label} className={`border-b border-gray-100 ${i % 2 === 0 ? '' : 'bg-gray-50/30'}`}>
                                                             <td className="py-3.5 px-6 text-sm text-gray-700 font-medium">{row.label}</td>
                                                             <td className="py-3.5 px-4 text-center"><FeatureCell value={row.free} /></td>

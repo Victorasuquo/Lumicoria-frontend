@@ -12,6 +12,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { motion } from "framer-motion";
 import { useWorkspace } from "@/contexts/WorkspaceContext";
 import { tokens, BRAND_GRADIENT, initials } from "./tokens";
+import { UsageMeter } from "./UsageMeter";
 import { GlassCard, PlanBadge, SeatCounter, Skeleton } from "./primitives";
 import LiveNowIndicator from "@/components/huddle/LiveNowIndicator";
 import { teamApi, projectV2Api, type Team, type ProjectV2 } from "@/services/workspaceApi";
@@ -257,6 +258,8 @@ export const WorkspaceLayout: React.FC = () => {
                 </NavLink>
               ))}
             </SidebarSection>
+
+            <UsageMeter />
 
             {(visibleAdminLinks.length > 0 || isAdmin) && (
               <SidebarSection title="Admin">
