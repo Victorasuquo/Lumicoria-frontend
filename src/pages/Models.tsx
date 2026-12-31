@@ -217,9 +217,9 @@ const PLAN_ACCESS: Array<{
   },
   {
     plan: "Enterprise",
-    modelAccess: "All paths and BYOK",
+    modelAccess: "All paths, or your own provider keys",
     policy: "Workspace policy",
-    ownership: "Customer provider keys",
+    ownership: "Your OpenAI, Anthropic, Gemini, Mistral or Perplexity account",
   },
 ];
 
@@ -589,7 +589,7 @@ const Models: React.FC = () => {
     document.title = "Lumicoria Models, governed model routing";
     description?.setAttribute(
       "content",
-      "Explore Lumicoria model routing across Gemini, OpenAI, Claude, Perplexity, and Mistral, with plan policy, fallback paths, and Enterprise BYOK."
+      "Explore Lumicoria model routing across Gemini, OpenAI, Claude, Perplexity, and Mistral, with plan policy, fallback paths, and Enterprise bring-your-own provider keys."
     );
 
     return () => {
@@ -657,7 +657,7 @@ const Models: React.FC = () => {
                   `${MODEL_PATHS.length} model paths`,
                   `${providerCount} providers`,
                   "Plan-aware policy",
-                  "Enterprise BYOK",
+                  "Bring your own provider keys",
                 ].map((item) => (
                   <span key={item} className="rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#5B5369] ring-1 ring-[#E3DFEE]">
                     {item}

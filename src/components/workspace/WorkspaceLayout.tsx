@@ -41,6 +41,8 @@ export const ADMIN_ROUTE_CAPS: Array<{ to: string; label: string; cap: Capabilit
   { to: "/workspace/admin/security", label: "Session policy", cap: "manage_enterprise_features" },
   { to: "/workspace/admin/residency", label: "Data residency", cap: "manage_enterprise_features" },
   { to: "/workspace/admin/compliance", label: "Compliance", cap: "manage_enterprise_features" },
+  { to: "/workspace/admin/encryption", label: "Encryption keys", cap: "manage_enterprise_features" },
+  { to: "/workspace/admin/model-keys", label: "Model keys", cap: "manage_enterprise_features" },
   { to: "/workspace/admin/automations", label: "Automations", cap: "manage_automations" },
   { to: "/workspace/admin/notifications", label: "Notifications", cap: "manage_settings" },
   { to: "/workspace/admin/emails", label: "Emails", cap: "manage_settings" },

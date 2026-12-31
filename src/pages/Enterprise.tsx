@@ -122,7 +122,7 @@ const CAPABILITIES = [
     icon: Network,
     meta: "Deployment",
     title: "Private cloud and on-prem options",
-    body: "For regulated teams, Lumicoria Custom scopes isolated deployments, BYOK, and model routing under one contract.",
+    body: "For regulated teams, Lumicoria Custom scopes isolated deployments, your own encryption and model keys, and model routing under one contract.",
     span: "lg:col-span-3",
   },
   {
@@ -598,7 +598,7 @@ const Enterprise: React.FC = () => {
               </div>
               <div className="mt-4 flex items-start gap-3 rounded-lg border border-white/10 bg-white/[0.06] p-4 text-sm leading-6 text-white/70">
                 <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#c9b6f4]" aria-hidden="true" />
-                Enterprise floor: ${ENTERPRISE_FLOOR.toLocaleString()}/mo applies under 12 seats. Annual contracts can include BYOK, DPA, BAA, and private deployment scope.
+                Enterprise floor: ${ENTERPRISE_FLOOR.toLocaleString()}/mo applies under 12 seats. Includes your own AWS or Google KMS key for data at rest and your own model provider keys for inference. Annual contracts can add DPA, BAA, and private deployment scope.
               </div>
             </div>
           </motion.div>

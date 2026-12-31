@@ -742,6 +742,62 @@ export const notificationRulesApi = {
 
 // ───────────────────────────────────────────── enterprise
 
+export interface EncryptionKeyConfig {
+  organization_id: string;
+  provider: "platform" | "aws_kms" | "gcp_kms";
+  enabled: boolean;
+  status: "inactive" | "pending" | "active" | "error";
+  /** True only when the customer can lock Lumicoria out by revoking. */
+  customer_managed: boolean;
+  key_arn?: string | null;
+  region?: string | null;
+  role_arn?: string | null;
+  key_name?: string | null;
+  has_external_id: boolean;
+  has_service_account: boolean;
+  active_key_ref?: string | null;
+  key_history: string[];
+  verified_at?: string | null;
+  last_error?: string | null;
+  updated_at?: string | null;
+}
+
+export interface EncryptionKeyPayload {
+  provider: "platform" | "aws_kms" | "gcp_kms";
+  enabled: boolean;
+  key_arn?: string;
+  region?: string;
+  role_arn?: string;
+  external_id?: string;
+  key_name?: string;
+  service_account_json?: string;
+}
+
+export interface EncryptionKeyHealth {
+  backend: string;
+  customer_managed: boolean;
+  key_ref: string;
+  ok: boolean;
+  region?: string;
+  assumed_role?: boolean;
+}
+
+export interface ModelKeyRow {
+  provider: string;
+  status: "pending" | "active" | "invalid" | "disabled";
+  fingerprint?: string | null;
+  last4?: string | null;
+  last_error?: string | null;
+  verified_at?: string | null;
+  created_at?: string | null;
+  rotated_at?: string | null;
+}
+
+export interface ModelKeyList {
+  supported_providers: string[];
+  keys: ModelKeyRow[];
+}
+
 const enterpriseApiBase = {
   // API tokens
   listApiTokens: (orgId: ID) => api.get(`/enterprise/${orgId}/api-tokens`).then(r => r.data as ApiTokenRow[]),
@@ -776,6 +832,28 @@ const enterpriseApiBase = {
   // Session policy
   getPolicy: (orgId: ID) => api.get(`/enterprise/${orgId}/session-policy`).then(r => r.data as SessionPolicy),
   patchPolicy: (orgId: ID, patch: Partial<SessionPolicy>) => api.patch(`/enterprise/${orgId}/session-policy`, patch).then(r => r.data as SessionPolicy),
+  // Encryption keys (CMK) -- the key your data at rest is wrapped under.
+  getEncryptionKey: (orgId: ID) =>
+    api.get(`/enterprise/${orgId}/encryption-key`).then(r => r.data as EncryptionKeyConfig),
+  setEncryptionKey: (orgId: ID, payload: EncryptionKeyPayload) =>
+    api.put(`/enterprise/${orgId}/encryption-key`, payload).then(r => r.data as EncryptionKeyConfig),
+  testEncryptionKey: (orgId: ID) =>
+    api.post(`/enterprise/${orgId}/encryption-key/test`).then(r => r.data as EncryptionKeyHealth),
+  disableEncryptionKey: (orgId: ID) =>
+    api.delete(`/enterprise/${orgId}/encryption-key`).then(r => r.data as EncryptionKeyConfig & { warning?: string }),
+
+  // Model keys (BYOK) -- run inference on your own provider account.
+  listModelKeys: (orgId: ID) =>
+    api.get(`/enterprise/${orgId}/model-keys`).then(r => r.data as ModelKeyList),
+  setModelKey: (orgId: ID, payload: { provider: string; api_key: string }) =>
+    api.put(`/enterprise/${orgId}/model-keys`, payload).then(r => r.data as ModelKeyRow),
+  verifyModelKey: (orgId: ID, provider: string) =>
+    api.post(`/enterprise/${orgId}/model-keys/${provider}/verify`).then(r => r.data as ModelKeyRow),
+  toggleModelKey: (orgId: ID, provider: string, enabled: boolean) =>
+    api.patch(`/enterprise/${orgId}/model-keys/${provider}`, { enabled }).then(r => r.data as ModelKeyRow),
+  deleteModelKey: (orgId: ID, provider: string) =>
+    api.delete(`/enterprise/${orgId}/model-keys/${provider}`).then(r => r.data),
+
   // Compliance
   complianceStatus: (orgId: ID) => api.get(`/enterprise/${orgId}/compliance/status`).then(r => r.data),
   requestCompliance: (orgId: ID, payload: { document_type: string; contact_email: string; notes?: string }) =>

@@ -97,6 +97,8 @@ const AdminCustomRoles = lazy(() => import("./pages/workspace/admin/AdminCustomR
 const AdminEmails = lazy(() => import("./pages/workspace/admin/AdminEmails"));
 const AdminResidency = lazy(() => import("./pages/workspace/admin/AdminResidency"));
 const AdminCompliance = lazy(() => import("./pages/workspace/admin/AdminCompliance"));
+const AdminEncryption = lazy(() => import("./pages/workspace/admin/AdminEncryption"));
+const AdminModelKeys = lazy(() => import("./pages/workspace/admin/AdminModelKeys"));
 const AdminJit = lazy(() => import("./pages/workspace/admin/AdminJit"));
 const AdminCredits = lazy(() => import("./pages/workspace/admin/AdminCredits"));
 const AdminContracts = lazy(() => import("./pages/workspace/admin/AdminContracts"));
@@ -385,6 +387,8 @@ const AppRoutes = () => {
           <Route path="admin/emails" element={<RequireCap cap="manage_settings"><Suspense fallback={<AgentPageFallback />}><AdminEmails /></Suspense></RequireCap>} />
           <Route path="admin/residency" element={<RequireCap cap="manage_enterprise_features"><Suspense fallback={<AgentPageFallback />}><AdminResidency /></Suspense></RequireCap>} />
           <Route path="admin/compliance" element={<RequireCap cap="manage_enterprise_features"><Suspense fallback={<AgentPageFallback />}><AdminCompliance /></Suspense></RequireCap>} />
+          <Route path="admin/encryption" element={<RequireCap cap="manage_enterprise_features"><Suspense fallback={<AgentPageFallback />}><AdminEncryption /></Suspense></RequireCap>} />
+          <Route path="admin/model-keys" element={<RequireCap cap="manage_enterprise_features"><Suspense fallback={<AgentPageFallback />}><AdminModelKeys /></Suspense></RequireCap>} />
           <Route path="admin/jit" element={<RequireCap cap="manage_enterprise_features"><Suspense fallback={<AgentPageFallback />}><AdminJit /></Suspense></RequireCap>} />
           <Route path="admin/credits" element={<RequireCap cap="manage_billing"><Suspense fallback={<AgentPageFallback />}><AdminCredits /></Suspense></RequireCap>} />
           <Route path="admin/contracts" element={<RequireCap cap="manage_billing"><Suspense fallback={<AgentPageFallback />}><AdminContracts /></Suspense></RequireCap>} />

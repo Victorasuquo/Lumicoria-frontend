@@ -101,6 +101,8 @@ export const KEYWORDS = {
       "HIPAA AI",
       "data residency AI",
       "BYOK AI",
+      "customer managed encryption keys",
+      "bring your own API key AI",
       "private AI agents",
     ],
     models: [
@@ -267,7 +269,7 @@ export const SOFTWARE_APPLICATION_JSONLD = {
       price: "129",
       priceCurrency: "USD",
       description:
-        "Per seat, per month. SSO, SCIM, data residency, BYOK, dedicated support.",
+        "Per seat, per month. SSO, SCIM, data residency, customer-managed encryption keys, your own model provider keys, dedicated support.",
     },
   ],
   aggregateRating: {
