@@ -256,6 +256,51 @@ export interface EnterpriseInquiryList {
   by_status: Record<string, number>;
 }
 
+export interface UnitEconomicsPlanRow {
+  plan: string;
+  price_usd: number;
+  per_seat: boolean;
+  allowance_actions: number;
+  cost_at_full_usage_usd: number | null;
+  margin_at_full_usage_usd: number | null;
+  margin_at_full_usage_pct: number | null;
+  loses_money_at_full_usage: boolean;
+  is_free_tier: boolean;
+}
+
+export interface UnitEconomicsPeriodRow {
+  period: string;
+  ai_actions: number;
+  llm_calls: number;
+  tokens_in: number;
+  tokens_out: number;
+  cost_usd: number;
+  cost_per_action_usd: number;
+}
+
+export interface UnitEconomics {
+  computed_at: string;
+  cost_per_action_usd: {
+    measured: number;
+    assumed: number;
+    effective: number;
+    is_measured: boolean;
+    sample_actions: number;
+    sample_needed: number;
+  };
+  totals: {
+    ai_actions: number;
+    cost_usd: number;
+    tokens_in: number;
+    tokens_out: number;
+    llm_calls: number;
+  };
+  by_period: UnitEconomicsPeriodRow[];
+  by_plan: UnitEconomicsPlanRow[];
+  plans_losing_money: string[];
+  free_tier_cost_at_full_usage_usd: number | null;
+}
+
 export const adminApi = {
   me: () => api.get("/admin/me").then(r => r.data),
   overview: (range: Range = "30d") => api.get("/admin/overview", { params: { range } }).then(r => r.data),
@@ -283,6 +328,8 @@ export const adminApi = {
   agents: (range: Range = "30d") => api.get<{ range: string; agents: AgentStatRow[] }>("/admin/agents/stats", { params: { range } }).then(r => r.data),
   agentDetail: (agentKey: string, range: Range = "30d") => api.get<AgentDetail>(`/admin/agents/${encodeURIComponent(agentKey)}`, { params: { range } }).then(r => r.data),
   finance: () => api.get("/admin/finance/summary").then(r => r.data),
+  unitEconomics: (months = 6) =>
+    api.get<UnitEconomics>("/admin/finance/unit-economics", { params: { months } }).then(r => r.data),
   enterpriseInquiries: (params?: { status?: string; limit?: number; skip?: number }) =>
     api.get<EnterpriseInquiryList>("/admin/enterprise-inquiries", { params }).then(r => r.data),
   updateEnterpriseInquiry: (id: string, payload: { status?: string; notes?: string }) =>
