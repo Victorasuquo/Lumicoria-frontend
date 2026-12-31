@@ -318,7 +318,12 @@ function FAQSection() {
         { q: 'What happens when I hit my usage limit?', a: "You'll be notified and prompted to upgrade. Running operations will complete — we won't cut you off mid-task." },
         { q: 'How do I cancel my subscription?', a: 'Use your billing portal when available, or contact support for help with your subscription.' },
         { q: 'When is my plan activated?', a: 'Your plan updates after our billing provider confirms payment. This can take a few minutes after checkout.' },
-        { q: 'How do credits work?', a: 'Credits are granted automatically with each payment. They reflect your usage balance and are tracked in the Credits tab.' },
+        // Credits are NOT the usage currency -- AI actions are. Nothing in
+        // the product spends a credit, and only the legacy Stripe path ever
+        // granted one. Describing them as "your usage balance" was a claim
+        // the product does not keep.
+        { q: 'What counts against my plan?', a: 'AI actions. One chat message, one agent run or one document question is one action; a call on a premium model counts as five. Your remaining balance is shown in the sidebar and on this page, and it resets on the 1st of each month.' },
+        { q: 'What is the credits balance?', a: 'A separate account balance used for manual adjustments and goodwill credits applied by our team. It is not deducted from as you work — your plan allowance is what governs usage.' },
         { q: 'Is my payment information secure?', a: 'Payments are handled by our selected provider through hosted checkout. Lumicoria does not store your card details.' },
     ];
     return (
