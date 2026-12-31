@@ -964,7 +964,10 @@ export const orgExtendedApi = {
   settings: (orgId: ID) => api.get(`/organizations/${orgId}/settings`).then(r => r.data),
   patchSettings: (orgId: ID, patch: Record<string, any>) =>
     api.patch(`/organizations/${orgId}/settings`, patch).then(r => r.data),
-  limits: (orgId: ID) => api.get(`/organizations/${orgId}/limits`).then(r => r.data),
+  // `/organizations/{orgId}/limits` does not exist on the backend — this
+  // method 404'd on every call. Plan limits come from org billing, which
+  // returns them alongside seat counts.
+  limits: (orgId: ID) => orgBillingApi.usage(orgId).then(r => r.limits),
   upgradePlan: (orgId: ID, payload: { plan: string }) =>
     api.post(`/organizations/${orgId}/upgrade-plan`, payload).then(r => r.data),
   admins: (orgId: ID) => api.get(`/organizations/${orgId}/admins`).then(r => r.data),
